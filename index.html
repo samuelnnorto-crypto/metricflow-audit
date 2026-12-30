@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MetricFlow · Checkout audit</title>
+<meta name="description" content="Audit checkout event IDs, review ordered funnel steps and inspect the records behind conversion counts. Import CSV or JSON without uploading files.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="33">MetricFlow</a>
+  <div class="links"><a href="#overview">Overview</a><a href="#records">Event log</a></div>
+  <button id="help"><i data-i="help"></i>Counting rules</button>
+  <a class="repo" href="https://github.com/samuelnnorto-crypto/metricflow-audit" target="_blank" rel="noopener">GitHub ↗</a>
+</div></header>
+<main class="wrap" id="overview">
+  <div class="intro">
+    <div><h1>Checkout audit</h1><div id="source"><span class="badge">Demo data</span><span id="dataset">Loading events…</span></div></div>
+    <div class="buttons">
+      <button class="btn" id="open"><i data-i="up"></i>Import data</button>
+      <button class="btn primary" id="export" disabled><i data-i="down"></i>Export report</button>
+    </div>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <div class="summary" id="stats"></div>
+  <div class="panes">
+    <section class="funnel">
+      <div class="heading"><h2>Session funnel</h2>
+        <label class="select"><i data-i="filter"></i><select aria-label="Filter entire audit by device" id="device">
+          <option value="all">All devices</option><option value="desktop">Desktop</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option>
+        </select></label>
+      </div>
+      <div id="steps"></div><div id="chart"></div>
+      <div class="explain"><i data-i="info"></i><p id="difference"></p><button id="why">Inspect <span>↗</span></button></div>
+    </section>
+    <section class="issues">
+      <div class="heading"><h2>Tracking issues</h2><button id="flags" class="muted">View all ↗</button></div>
+      <div id="rules"></div>
+      <div class="hint">A record can trigger more than one check.</div>
+    </section>
+  </div>
+  <section id="records">
+    <div class="heading"><h2>Event log <span id="total"></span></h2>
+      <div class="buttons"><label class="search"><i data-i="search"></i><input id="q" type="search" placeholder="Session or event ID" aria-label="Search by session or event ID"></label>
+      <button class="btn" id="csv"><i data-i="down"></i>Issues CSV</button></div>
+    </div>
+    <div id="tabs"><button data-mode="excluded">Excluded purchases</button><button data-mode="flagged">Flagged rows</button><button data-mode="all">All events</button></div>
+    <div id="query" hidden></div>
+    <div class="columns label"><span>Record</span><span>Session</span><span>Event</span><span>Device</span><span>Audit result</span><span></span></div>
+    <div id="rows" aria-live="polite"></div>
+    <div class="pager"><span id="range"></span><button id="prev" aria-label="Previous page">‹</button><button id="next" aria-label="Next page">›</button></div>
+  </section>
+  <footer><span><i data-i="lock"></i>Local analysis · No event uploads</span><span>Session counts describe observed tracking. Verify sales against order records.</span></footer>
+</main>
+<dialog id="importer">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2>Import events</h2>
+  <p>Choose a flat event export with one object per row. Use the sample headers for field names. Only the supported fields are inspected.</p>
+  <button id="area"><i data-i="up"></i><b>Choose a file or drop it here</b><span>JSON, NDJSON, JSONL or CSV · up to 6 MiB</span></button>
+  <input hidden type="file" accept=".csv,.ndjson,.jsonl,.json" id="file">
+  <p id="loadError" hidden role="alert"></p>
+  <h3>Required fields</h3><code>event_id, session_id, timestamp, event_name, device</code>
+  <p>Use desktop, mobile or tablet. Include a time zone in ISO timestamps. Purchases also need value, currency and transaction_id.</p>
+  <div class="samples"><a download href="samples/store.csv">Sample CSV ↓</a><a download href="samples/store.ndjson">NDJSON ↓</a><button id="restore">Restore demo</button></div>
+</dialog>
+<dialog id="guide">
+  <form method="dialog"><button aria-label="Close">×</button></form><h2>How sessions count</h2>
+  <p>Each session must advance in this order at strictly increasing times, regardless of source order.</p>
+  <code>view_item → add_to_cart → begin_checkout → purchase</code>
+  <p>The first valid product view sets the denominator. A repeated step is flagged without advancing again. A valid later event can recover a skipped step.</p>
+  <p>One session can count at most once per stage. This funnel groups events by session, across products. It measures tracking progression and cannot confirm paid orders.</p>
+  <h3>Checks before filtering</h3>
+  <p>Identical event IDs with identical audited values keep the first row. Conflicting event IDs, repeated order IDs across otherwise valid purchases and sessions with mixed devices are quarantined before the device filter.</p>
+  <p>Purchase value must be nonnegative. The example supports USD, EUR, GBP, CNY, JPY, CAD, AUD, INR, SGD and HKD.</p>
+  <h3>What leaves the browser</h3>
+  <p>Downloads use the current device selection, independent of event-log filters. The report is an offline HTML summary. Issues CSV lists record numbers and reasons. Both omit identifiers and original payloads.</p>
+</dialog>
+<dialog id="trail">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="session"></h2><p id="trailStats"></p><div id="timeline"></div><button id="more" class="btn">Show more steps</button>
+</dialog>
+<script type="module" src="app.js"></script></body></html>
